@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Soil Vulnerability Expert System</title>
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js for visualizations -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f8fafc; }
+        .card { background: white; border-radius: 12px; padding: 20px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); border: 1px solid #e2e8f0; }
+        .input-group { margin-bottom: 15px; }
+        .input-label { display: block; font-size: 0.85rem; font-weight: 500; color: #475569; margin-bottom: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .input-field { width: 100%; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.9rem; transition: border-color 0.2s; }
+        .input-field:focus { outline: none; border-color: #10b981; ring: 2px solid #10b981; }
+        .metric-value { font-size: 1.5rem; font-weight: 700; }
+        .metric-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: #64748b; }
+    </style>
+</head>
+<body>
+
+<div class="max-w-7xl mx-auto p-6">
+    <!-- Header -->
+    <div class="mb-8 flex justify-between items-center">
+        <div>
+            <h1 class="text-3xl font-bold text-slate-800"> Soil Vulnerability</h1>
+        </div>
+        <div class="hidden md:block">
+            <button onclick="resetDefaults()" class="text-sm text-slate-500 hover:text-emerald-600 transition underline">
+                Reset to Default (Bada Khera)
+            </button>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        
+        <!-- LEFT PANEL: INPUTS -->
+        <div class="lg:col-span-8 space-y-6">
+            
+            <!-- TABS -->
+            <div class="flex border-b border-slate-200 mb-4">
+                <button onclick="switchTab('SI')" id="tab-SI" class="tab-btn px-4 py-2 text-sm font-medium text-emerald-600 border-b-2 border-emerald-600">Sensitivity</button>
+                <button onclick="switchTab('EI')" id="tab-EI" class="tab-btn px-4 py-2 text-sm font-medium text-slate-500 hover:text-emerald-600">Exposure</button>
+                <button onclick="switchTab('AC')" id="tab-AC" class="tab-btn px-4 py-2 text-sm font-medium text-slate-500 hover:text-emerald-600">Capacity</button>
+            </div>
+
+            <!-- INPUT FORMS CONTAINER -->
+            <div id="form-container" class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+                <!-- Dynamic inputs will be injected here by JS -->
+            </div>
+        </div>
+
+        <!-- RIGHT PANEL: RESULTS -->
+        <div class="lg:col-span-4 space-y-6">
+            
+            <!-- MAIN SCORE CARD -->
+            <div class="card bg-slate-900 text-white border-none relative overflow-hidden">
+                <div class="relative z-10">
+                    <p class="text-emerald-400 text-xs font-bold uppercase tracking-wider mb-1">Final Vulnerability Index</p>
+                    <div class="flex items-baseline">
+                        <span id="score-wvi" class="text-5xl font-bold">0.000</span>
+                        <span class="text-slate-400 ml-2 text-sm">/ 1.0</span>
+                    </div>
+                    <div id="risk-badge" class="mt-3 inline-block px-3 py-1 rounded-full text-xs font-bold bg-emerald-800 text-emerald-100">
+                        Calculating...
+                    </div>
+                </div>
+                <!-- Background decorative circle -->
+                <div class="absolute -right-6 -top-6 w-32 h-32 bg-emerald-500 rounded-full opacity-20 blur-2xl"></div>
+            </div>
+
+            <!-- COMPONENT BREAKDOWN -->
+            <div class="card">
+                <h3 class="text-sm font-bold text-slate-700 mb-4 uppercase">Component Scores</h3>
+                <div class="space-y-4">
+                    
+                    <!-- SI -->
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="font-medium text-slate-600">Sensitivity (SI)</span>
+                            <span id="score-si" class="font-bold text-slate-900">0.00</span>
+                        </div>
+                        <div class="w-full bg-slate-100 rounded-full h-1.5">
+                            <div id="bar-si" class="bg-amber-500 h-1.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <!-- EI -->
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="font-medium text-slate-600">Exposure (EI)</span>
+                            <span id="score-ei" class="font-bold text-slate-900">0.00</span>
+                        </div>
+                        <div class="w-full bg-slate-100 rounded-full h-1.5">
+                            <div id="bar-ei" class="bg-red-500 h-1.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <!-- AC -->
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="font-medium text-slate-600">Adaptive Capacity (Raw)</span>
+                            <span id="score-ac" class="font-bold text-slate-900">0.00</span>
+                        </div>
+                        <div class="w-full bg-slate-100 rounded-full h-1.5">
+                            <div id="bar-ac" class="bg-blue-500 h-1.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                        <p class="text-[10px] text-slate-400 mt-1 text-right">Contrib to Vulnerability (1-AC): <span id="score-ac-vuln" class="font-bold text-slate-500">0.00</span></p>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- TOP DRIVERS -->
+            <div class="card">
+                <h3 class="text-sm font-bold text-slate-700 mb-3 uppercase flex items-center">
+                    <span> Top Risk Drivers</span>
+                </h3>
+                <div id="drivers-list" class="space-y-2 text-xs">
+                    <!-- Drivers injected via JS -->
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<!-- JAVASCRIPT LOGIC (THE BRAIN) -->
+<script>
+    // ==========================================
+    // 1. THE KNOWLEDGE BASE (Rules from Excel)
+    // ==========================================
+    const MODEL_RULES = {
+        "SI": [
+            {"name": "Percentage of Organic carbon content of the soil", "min": 0.0, "max": 1.0, "default": 0.3, "weight": 0.116666667, "relation": -1, "unit": "%"},
+            {"name": "Net sown area as % watershed area", "min": 0.0, "max": 100.0, "default": 55.5, "weight": 0.158333333, "relation": -1, "unit": "%"},
+            {"name": "NDVI values", "min": 0.0, "max": 1.0, "default": 0.2, "weight": 0.101666667, "relation": -1, "unit": "idx"},
+            {"name": "Degraded land and waste lands as % watershed area", "min": 0.0, "max": 100.0, "default": 44.5, "weight": 0.095, "relation": 1, "unit": "%"},
+            {"name": "Streams flow rate in watershed", "min": 0.0, "max": 100.0, "default": 16.66, "weight": 0.08, "relation": -1, "unit": "%"},
+            {"name": "Soil erosion of watershed", "min": 2.5, "max": 90.0, "default": 46.5, "weight": 0.158333333, "relation": 1, "unit": "t/ha"},
+            {"name": "Percentage of functional borewells over total borewells", "min": 0.0, "max": 100.0, "default": 30.0, "weight": 0.13, "relation": -1, "unit": "%"},
+            {"name": "Ground water level in watershed", "min": 10.0, "max": 1500.0, "default": 40.0, "weight": 0.156666667, "relation": 1, "unit": "m"}
+        ],
+        "EI": [
+            {"name": "Annual Rainfall", "min": 532.0, "max": 1364.8, "default": 741.6, "weight": 0.13, "relation": -1, "unit": "mm"},
+            {"name": "No. of Rainy days", "min": 17.0, "max": 54.0, "default": 29.6, "weight": 0.108333333, "relation": -1, "unit": "days"},
+            {"name": "July rainfall", "min": 82.1, "max": 669.5, "default": 278.6, "weight": 0.121666667, "relation": -1, "unit": "mm"},
+            {"name": "June rainfall", "min": 3.0, "max": 214.8, "default": 52.3, "weight": 0.103333333, "relation": -1, "unit": "mm"},
+            {"name": "Dry spells (>15 days)", "min": 0.0, "max": 8.0, "default": 3.0, "weight": 0.135, "relation": 1, "unit": "num"},
+            {"name": "Rainfall at critical crop growth stage", "min": 0.0, "max": 100.0, "default": 70.0, "weight": 0.165, "relation": -1, "unit": "mm"},
+            {"name": "Minimum temperature", "min": 5.37, "max": 24.1, "default": 12.3, "weight": 0.050833333, "relation": -1, "unit": "°C"},
+            {"name": "Intensity of drought", "min": 0.0, "max": 100.0, "default": 30.0, "weight": 0.066666667, "relation": 1, "unit": "%"},
+            {"name": "Maximum Temperature", "min": 31.1, "max": 45.5, "default": 39.0, "weight": 0.050833333, "relation": 1, "unit": "°C"},
+            {"name": "Extreme rainfall events (100 mm in 1 day)", "min": 0.0, "max": 1.0, "default": 0.0, "weight": 0.068333333, "relation": 1, "unit": "events"}
+        ],
+        "AC": [
+            {"name": "% area under bunding", "min": 0.0, "max": 100.0, "default": 10.0, "weight": 0.066666667, "relation": 1, "unit": "%"},
+            {"name": "Percent area under low water demanding crops", "min": 0.0, "max": 100.0, "default": 100.0, "weight": 0.058333333, "relation": 1, "unit": "%"},
+            {"name": "Crop productivity", "min": 0.0, "max": 100.0, "default": 50.0, "weight": 0.046333333, "relation": 1, "unit": "%"},
+            {"name": "% of farmers adopted water harvesting", "min": 0.0, "max": 100.0, "default": 10.0, "weight": 0.040166667, "relation": 1, "unit": "%"},
+            {"name": "Crop diversification", "min": 0.0, "max": 100.0, "default": 79.9, "weight": 0.05, "relation": 1, "unit": "%"},
+            {"name": "% of populations having >2 enterprises", "min": 0.0, "max": 100.0, "default": 60.0, "weight": 0.033666667, "relation": 1, "unit": "%"},
+            {"name": "% of population/Household having livestock", "min": 0.0, "max": 100.0, "default": 69.0, "weight": 0.035833333, "relation": 1, "unit": "%"},
+            {"name": "Percent of literate households", "min": 0.0, "max": 100.0, "default": 36.0, "weight": 0.03, "relation": 1, "unit": "%"},
+            {"name": "Irrigated area as % watershed area", "min": 0.0, "max": 100.0, "default": 10.55, "weight": 0.131666667, "relation": 1, "unit": "%"},
+            {"name": "Cropping intensity", "min": 0.0, "max": 300.0, "default": 64.95, "weight": 0.073333333, "relation": 1, "unit": "%"},
+            {"name": "Percent area mechanization", "min": 0.0, "max": 100.0, "default": 10.0, "weight": 0.035, "relation": 1, "unit": "%"},
+            {"name": "% of population are landless", "min": 0.0, "max": 50.0, "default": 22.0, "weight": 0.025666667, "relation": -1, "unit": "%"},
+            {"name": "Percent of BPL families", "min": 0.0, "max": 100.0, "default": 60.0, "weight": 0.022166667, "relation": -1, "unit": "%"},
+            {"name": "Percent of women in SHGs", "min": 0.0, "max": 100.0, "default": 10.0, "weight": 0.0245, "relation": 1, "unit": "%"},
+            {"name": "Reclaimed area as % degraded land", "min": 0.0, "max": 100.0, "default": 0.0, "weight": 0.078333333, "relation": 1, "unit": "%"},
+            {"name": "Percentage of seasonal migrated household", "min": 0.0, "max": 100.0, "default": 30.0, "weight": 0.038333333, "relation": 1, "unit": "%"},
+            {"name": "Percent area under fodder crops", "min": 0.0, "max": 100.0, "default": 5.0, "weight": 0.039166667, "relation": 1, "unit": "%"},
+            {"name": "Percentage of households having safe water", "min": 0.0, "max": 100.0, "default": 5.0, "weight": 0.027666667, "relation": 1, "unit": "%"},
+            {"name": "Micro-irrigation area as % of watershed", "min": 0.0, "max": 100.0, "default": 0.0, "weight": 0.043166667, "relation": 1, "unit": "%"},
+            {"name": "Percent area under agro-forestry", "min": 0.0, "max": 100.0, "default": 0.0, "weight": 0.061666667, "relation": 1, "unit": "%"},
+            {"name": "Horticulture area as % of watershed", "min": 0.0, "max": 100.0, "default": 0.0, "weight": 0.038333333, "relation": 1, "unit": "%"}
+        ]
+    };
+
+    // Current State
+    let inputs = {};
+    let currentTab = 'SI';
+
+    // Initialize
+    function init() {
+        // Load defaults
+        Object.values(MODEL_RULES).flat().forEach(rule => {
+            inputs[rule.name] = rule.default;
+        });
+        renderForm();
+        calculate();
+    }
+
+    // ==========================================
+    // 2. THE CALCULATOR ENGINE (JS Version)
+    // ==========================================
+    function calculate() {
+        let results = {};
+        let all_drivers = [];
+
+        // Run Slave Models
+        ['SI', 'EI', 'AC'].forEach(comp => {
+            let weighted_sum = 0;
+            let total_weight = 0;
+
+            MODEL_RULES[comp].forEach(rule => {
+                let val = inputs[rule.name];
+                let rng = rule.max - rule.min;
+                let norm = (rng === 0) ? 0 : (val - rule.min) / rng;
+
+                if (rule.relation === -1) norm = 1 - norm;
+                norm = Math.max(0, Math.min(1, norm));
+
+                let contribution = norm * rule.weight;
+                weighted_sum += contribution;
+                total_weight += rule.weight;
+
+                all_drivers.push({
+                    name: rule.name,
+                    score: contribution,
+                    comp: comp
+                });
+            });
+
+            results[comp] = (total_weight > 0) ? weighted_sum / total_weight : 0;
+        });
+
+        // Master Formula
+        let ac_vuln = 1 - results['AC'];
+        let wvi = (results['SI'] + results['EI'] + ac_vuln) / 3;
+
+        updateUI(wvi, results['SI'], results['EI'], results['AC'], ac_vuln, all_drivers);
+    }
+
+    // ==========================================
+    // 3. UI UPDATES
+    // ==========================================
+    function updateUI(wvi, si, ei, ac, ac_vuln, drivers) {
+        // Update Numbers
+        document.getElementById('score-wvi').innerText = wvi.toFixed(4);
+        document.getElementById('score-si').innerText = si.toFixed(4);
+        document.getElementById('score-ei').innerText = ei.toFixed(4);
+        document.getElementById('score-ac').innerText = ac.toFixed(4);
+        document.getElementById('score-ac-vuln').innerText = ac_vuln.toFixed(4);
+
+        // Update Bars
+        document.getElementById('bar-si').style.width = (si * 100) + '%';
+        document.getElementById('bar-ei').style.width = (ei * 100) + '%';
+        document.getElementById('bar-ac').style.width = (ac * 100) + '%';
+
+        // Risk Badge
+        const badge = document.getElementById('risk-badge');
+        if(wvi < 0.3) { badge.innerText = "LOW RISK"; badge.className = "mt-3 inline-block px-3 py-1 rounded-full text-xs font-bold bg-green-800 text-green-100"; }
+        else if(wvi < 0.6) { badge.innerText = "MODERATE RISK"; badge.className = "mt-3 inline-block px-3 py-1 rounded-full text-xs font-bold bg-yellow-600 text-yellow-100"; }
+        else { badge.innerText = "HIGH RISK"; badge.className = "mt-3 inline-block px-3 py-1 rounded-full text-xs font-bold bg-red-800 text-red-100"; }
+
+        // Top Drivers List
+        drivers.sort((a, b) => b.score - a.score);
+        const driverList = document.getElementById('drivers-list');
+        driverList.innerHTML = "";
+        
+        drivers.slice(0, 5).forEach(d => {
+            let color = d.comp === 'SI' ? 'text-amber-600' : d.comp === 'EI' ? 'text-red-600' : 'text-blue-600';
+            driverList.innerHTML += `
+                <div class="flex justify-between items-center border-b border-slate-100 pb-1">
+                    <span class="truncate w-4/5" title="${d.name}">
+                        <span class="font-bold ${color} mr-1">[${d.comp}]</span> ${d.name}
+                    </span>
+                    <span class="font-mono font-bold text-slate-700">${d.score.toFixed(3)}</span>
+                </div>
+            `;
+        });
+    }
+
+    // ==========================================
+    // 4. FORM RENDERING
+    // ==========================================
+    function switchTab(tab) {
+        currentTab = tab;
+        
+        // Update Tab Styling
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.className = "tab-btn px-4 py-2 text-sm font-medium text-slate-500 hover:text-emerald-600 border-b-2 border-transparent";
+        });
+        document.getElementById(`tab-${tab}`).className = "tab-btn px-4 py-2 text-sm font-medium text-emerald-600 border-b-2 border-emerald-600";
+        
+        renderForm();
+    }
+
+    function renderForm() {
+        const container = document.getElementById('form-container');
+        container.innerHTML = "";
+        
+        // Generate grid of inputs
+        let html = '<div class="grid grid-cols-1 md:grid-cols-2 gap-6">';
+        
+        MODEL_RULES[currentTab].forEach(rule => {
+            html += `
+                <div>
+                    <label class="input-label" title="${rule.name}">${rule.name}</label>
+                    <div class="flex items-center">
+                        <input type="number" 
+                            class="input-field" 
+                            value="${inputs[rule.name]}" 
+                            step="0.1" 
+                            oninput="handleInput('${rule.name}', this.value)">
+                        <span class="ml-2 text-xs text-slate-400 w-8">${rule.unit}</span>
+                    </div>
+                    <div class="flex justify-between mt-1 px-1">
+                        <span class="text-[10px] text-slate-400">Min: ${rule.min}</span>
+                        <span class="text-[10px] text-slate-400">Max: ${rule.max}</span>
+                    </div>
+                </div>
+            `;
+        });
+        html += '</div>';
+        container.innerHTML = html;
+    }
+
+    function handleInput(key, value) {
+        inputs[key] = parseFloat(value) || 0;
+        calculate(); // Real-time update
+    }
+
+    function resetDefaults() {
+        Object.values(MODEL_RULES).flat().forEach(rule => {
+            inputs[rule.name] = rule.default;
+        });
+        renderForm();
+        calculate();
+    }
+
+    // Start App
+    init();
+
+</script>
+
+</body>
+</html>
